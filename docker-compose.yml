@@ -1,0 +1,125 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      additional_contexts:
+        mqtt_wheels: ./devices/vendor
+        gateway_source: ./gateway
+    depends_on:
+      database:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the database password}
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:?Set the backend password}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
+      SIMULATOR_INTERVAL: ${SIMULATOR_INTERVAL:-5}
+      COMMAND_VALIDITY: ${COMMAND_VALIDITY:-5}
+      COMMAND_TIMEOUT: ${COMMAND_TIMEOUT:-5}
+      SESSION_SECURE: ${SESSION_SECURE:-0}
+    networks:
+      - default
+      - web
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./gateway
+      additional_contexts:
+        wheels: ./devices/vendor
+    depends_on:
+      broker:
+        condition: service_healthy
+    environment:
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD:?Set the gateway password}
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/mqtt-ready"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+    restart: unless-stopped
+
+  simulator:
+    build: ./devices
+    depends_on:
+      broker:
+        condition: service_healthy
+    environment:
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?Set the simulator password}
+      SIMULATOR_INTERVAL: ${SIMULATOR_INTERVAL:-5}
+      SIMULATOR_SCENARIO: ${SIMULATOR_SCENARIO:-normal}
+    volumes:
+      - simulator_state:/state
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/mqtt-ready"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+    restart: unless-stopped
+
+  broker:
+    image: eclipse-mosquitto@sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98
+    user: "1883:1883"
+    entrypoint: ["/bin/sh", "/foundation/start.sh"]
+    environment:
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:?Set the simulator password}
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD:?Set the gateway password}
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD:?Set the backend password}
+    volumes:
+      - ./config/mosquitto:/foundation:ro
+    tmpfs:
+      - /run/broker:uid=1883,gid=1883,mode=0700
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "1883"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  database:
+    image: postgres@sha256:98fe06b500b5eb29e45bf8c073eb0ca399790ce17b1d586448edc4203627d342
+    command: ["postgres", "-c", "hba_file=/etc/postgresql/pg_hba.conf"]
+    environment:
+      POSTGRES_DB: smart_environment
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the database password}
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./config/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "smart_environment"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  dashboard:
+    image: nginx@sha256:165ddde8751e75a1c907d24ef10d9f6deb08b57e0fe56caf67512486aff76d82
+    networks:
+      - web
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+      - ./config/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "curl", "-fsSo", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+networks:
+  web: {}
+  default:
+    internal: true
+
+volumes:
+  simulator_state:
+  postgres_data:

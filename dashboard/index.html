@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Environment</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="chart.umd.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#gate">Skip to content</a>
+  <main id="gate" class="gate" aria-busy="true" tabindex="-1">
+    <section class="login-card">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">SE</span> Smart Environment</div>
+      <h1>Operator sign in</h1>
+      <p class="muted">Monitor room conditions and manage ventilation.</p>
+      <form id="login" hidden>
+        <label>Username<input name="username" autocomplete="username" required maxlength="80"></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <button class="primary">Sign in</button>
+      </form>
+      <p id="login-status" role="status">Checking session…</p>
+      <button id="retry-session" type="button" hidden>Retry connection</button>
+    </section>
+  </main>
+  <div id="workspace" class="shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">SE</span> Smart Environment</a>
+      <nav aria-label="Dashboard">
+        <a href="#main">Overview</a>
+        <a href="#history">History</a>
+        <a href="#alerts">Alerts</a>
+        <a href="#compare">Comparison</a>
+        <a href="#settings">Thresholds</a>
+      </nav>
+      <div class="account"><span id="account">Operator</span><button type="button" id="logout">Sign out</button></div>
+    </aside>
+    <main id="main" tabindex="-1">
+      <header class="page-header">
+        <div><p class="section-label">Environmental monitoring</p><h1>Room overview</h1></div>
+        <div class="refresh"><span id="refresh-state">Loading current readings…</span><button id="refresh" type="button">Refresh</button></div>
+      </header>
+      <p id="workspace-error" class="notice error" role="alert" hidden></p>
+      <section aria-label="Current room conditions"><div id="rooms" class="rooms" aria-busy="true"></div></section>
+      <section class="panel" id="history" aria-labelledby="history-title">
+        <div class="panel-head"><div><h2 id="history-title">Measurement history</h2><p class="muted">Temperature, humidity and simulated CO₂ over time</p></div></div>
+        <form id="history-filters" class="filters">
+          <label>Room<select id="history-room" name="room"></select></label>
+          <label>Indicator<select id="history-metric" name="indicator"></select></label>
+          <label>Period<select id="history-period" name="period"><option value="1">Last hour</option><option value="6">Last 6 hours</option><option value="24">Last 24 hours</option></select></label>
+        </form>
+        <p id="history-status" role="status">Loading history…</p>
+        <div id="chart-wrap" hidden><canvas id="history-chart" role="img" aria-label="Measurement trend"></canvas></div>
+        <details id="history-data" hidden><summary>Latest readings in this period</summary><div class="table-scroll" id="history-table"></div></details>
+      </section>
+      <section class="panel" id="alerts" aria-labelledby="alerts-title">
+        <div class="panel-head"><div><h2 id="alerts-title">Alerts</h2><p class="muted">Active conditions and recorded severity changes</p></div></div>
+        <h3>Active</h3><div id="active-alerts">Loading active alerts…</div>
+        <h3>Recent transitions</h3><div id="alert-history">Loading alert history…</div>
+      </section>
+      <section class="panel" id="compare" aria-labelledby="compare-title">
+        <div class="panel-head"><div><h2 id="compare-title">Room comparison</h2><p class="muted">Minimum, average and maximum across the same time window</p></div></div>
+        <form id="comparison-filters" class="filters">
+          <label>Indicator<select id="comparison-metric" name="indicator"></select></label>
+          <label>Period<select id="comparison-period" name="period"><option value="1">Last hour</option><option value="6">Last 6 hours</option><option value="24">Last 24 hours</option></select></label>
+        </form>
+        <p id="comparison-status" role="status">Loading comparison…</p><div id="statistics" class="table-scroll"></div>
+      </section>
+      <section class="panel" id="settings" aria-labelledby="settings-title">
+        <div class="panel-head"><div><h2 id="settings-title">Room thresholds</h2><p class="muted">Changes apply immediately to room severity and to ventilation in AUTO when readings are fresh.</p></div></div>
+        <label class="room-picker">Room<select id="threshold-room"></select></label>
+        <form id="threshold-form" hidden>
+          <div id="threshold-fields" class="threshold-groups"></div>
+          <div class="form-actions"><button class="primary">Save thresholds</button><button id="reset-thresholds" type="button">Discard changes</button></div>
+        </form>
+        <p id="threshold-status" role="status">Loading thresholds…</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

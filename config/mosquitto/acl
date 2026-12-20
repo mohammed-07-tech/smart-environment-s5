@@ -1,0 +1,17 @@
+user simulator
+topic write smartenv/device/+/telemetry
+topic write smartenv/device/+/state
+topic read smartenv/device/+/command
+
+user gateway
+topic read smartenv/device/+/telemetry
+topic read smartenv/device/+/state
+topic read smartenv/platform/+/command
+topic write smartenv/platform/+/telemetry
+topic write smartenv/platform/+/state
+topic write smartenv/device/+/command
+
+user backend
+topic read smartenv/platform/+/telemetry
+topic read smartenv/platform/+/state
+topic write smartenv/platform/+/command
